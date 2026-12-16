@@ -98,7 +98,7 @@ export async function GET(req: Request) {
   const { data: students, error: studentsError } = await supabase
     .from("students")
     .select(
-      "id, first_name, last_name, father_name, roll_number, class_id, section_id",
+      "id, first_name, last_name, father_name, roll_number, class_id, section_id, form_b, sis_student_id",
     )
     .eq("academic_session_id", session.id)
     .eq("status", "ACTIVE");
@@ -139,7 +139,9 @@ export async function GET(req: Request) {
       name: string;
       fatherName: string | null;
       rollNumber: string | null;
-      status: "present" | "absent" | "other";
+      formB: string | null;
+      sisStudentId: string | null;
+      status: "present" | "absent" | "leave" | "other";
       rawStatus: string | null;
     }>;
   }>();
@@ -171,12 +173,19 @@ export async function GET(req: Request) {
     const rawStatus = attendanceByStudent.get(studentId) || null;
     const recognized = rawStatus ? RECOGNIZED_STATUSES.has(rawStatus) : false;
 
+    const formB = String((s.form_b as string | null) || "").trim();
+    const sisStudentId = String((s.sis_student_id as string | null) || "").trim();
+
     groups.get(key)!.students.push({
       studentId,
       name: `${String(s.first_name || "")} ${String(s.last_name || "")}`.trim(),
       fatherName: (s.father_name as string | null) || null,
       rollNumber: (s.roll_number as string | null) || null,
-      status: recognized ? (rawStatus!.toLowerCase() as "present" | "absent" | "other") : "other",
+      formB: formB || null,
+      sisStudentId: sisStudentId || null,
+      status: recognized
+        ? (rawStatus!.toLowerCase() as "present" | "absent" | "leave" | "other")
+        : "other",
       rawStatus,
     });
   });
